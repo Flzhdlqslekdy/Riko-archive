@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title data-i18n="modeAudio">음성 수집</title>
+<!-- 모양은 ZIP 받기와 같은 파일을 쓰고, 음성 쪽에만 있는 것은 아래 파일에 둔다 -->
+<link href="../sidepanel.css" rel="stylesheet"/>
+<link href="sidepanel.css" rel="stylesheet"/>
+</head>
+<body>
+<!-- 합친 화면(iframe)에서는 숨기고, ZIP 쪽 위쪽 아이콘·⋮ 메뉴가 이 버튼들을 대신 누른다 -->
+<header class="own">
+<h1><span data-i18n="modeAudio">음성 수집</span></h1>
+<button class="link" data-i18n-title="miniTitle" id="btnMini" title="작은 창으로 열기 (사이드바는 닫아도 돼요)"><span data-i18n="miniShort">작은 창</span></button>
+<button class="link" data-i18n-title="openTab" id="btnTab" title="탭으로 크게 열기"><span data-i18n="tabShort">탭으로</span></button>
+<button class="link" id="btnSettings"><span data-i18n="settings">설정</span></button>
+</header>
+<div class="tabs" role="tablist">
+<button aria-selected="true" id="qBack" role="tab"><span data-i18n="tabWork">이번 작품</span></button>
+<button aria-selected="false" id="qOpen" role="tab"><span data-i18n="tabQueue">대기열</span><span class="count" hidden="" id="qBadge"></span></button>
+</div>
+<div class="scroll">
+<section hidden="" id="qStrip">
+<div class="card qnow" id="qNow">
+<div class="row">
+<div class="grow"><div class="qt" id="qName"></div><div class="mut" id="qSub"></div></div>
+<span class="qpct" id="qPct"></span>
+<button aria-label="중단" class="link" data-i18n-title="stop" id="qStop" title="중단"><span data-i18n="stop">중단</span></button>
+</div>
+<div class="bigbar"><div id="qBar"></div></div>
+<div class="mut" id="qMeta"></div>
+</div>
+</section>
+<section hidden="" id="qView">
+<div id="qList"></div>
+</section>
+<div class="big" id="big"></div>
+<section class="hintbox" hidden="" id="emptyBox">
+<div class="strong"><span data-i18n="howToUse">사용 방법</span></div>
+<ol>
+<li><span>듣고 싶은 곡을 평소처럼 <b data-i18n="playWord">재생</b>하세요.</span></li>
+<li><span data-i18n="audioEmpty1">곡이 여기에 저절로 나타나요.</span></li>
+<li><span data-i18n="audioEmpty2">받을 곡만 고르고 받으세요.</span></li>
+</ol>
+<div class="mut"><span data-i18n="audioEmpty3">안 뜨면 F5로 새로고침하고 다시 재생하세요. DRM 보호 곡은 받을 수 없어요.</span></div>
+</section>
+<div class="card" hidden="" id="pathCard">
+<div class="strong"><span data-i18n="pyPathTitle">파이썬 파일 위치를 알려주세요</span> <small><span data-i18n="onceOnly">(한 번만)</span></small></div>
+<ol>
+<li><span><span data-i18n="pyClickA">탐색기에서 </span><code>audio_downloader.py</code><span data-i18n="pyClickB"> 클릭</span></span></li>
+<li><span><span data-i18n="pressA"></span><code>Ctrl+Shift+C</code><span data-i18n="pressB"> 누르기</span></span></li>
+<li><span data-i18n="pasteBelow">아래 칸에 붙여넣기</span></li>
+</ol>
+<input data-i18n-placeholder="pasteCtrlV" id="pathIn" placeholder="붙여넣기 (Ctrl+V)" type="text"/>
+<div class="row" style="margin-top:8px">
+<button class="sm" id="pathSave"><span data-i18n="saveAndCopyCmd">저장하고 명령어 복사</span></button>
+<button class="link" id="pathLater"><span data-i18n="later">나중에</span></button>
+</div>
+<div class="msg" id="pathMsg"></div>
+</div>
+<section class="dlcard" hidden="" id="main">
+<div class="chips">
+<button class="chip" id="fmtAuto" type="button" data-i18n="auto">자동</button>
+<button class="chip" id="fmtOrig" type="button"><span data-i18n="fmtRaw">그대로</span></button>
+<button class="chip" id="fmtMp3" type="button"><span data-i18n="fmtMp3">MP3 변환</span></button>
+</div>
+<div class="row kbps" hidden="" id="kbpsRow">
+<span class="mut" data-i18n="quality">음질</span>
+<select aria-label="MP3 음질" id="kbps">
+<option data-i18n="kbps320" value="320">320 kbps (최고)</option>
+<option value="256">256 kbps</option>
+<option value="192">192 kbps</option>
+</select>
+</div>
+<div class="warnbox" hidden="" id="engineNote">
+<span data-i18n="engineNeed">MP3 변환을 쓰려면 엔진을 한 번 설치해야 해요.</span> <button class="link" id="lnkEngine"><span data-i18n="installGuide">설치 방법</span></button>
+</div>
+<div class="tr" id="selRow">
+<input aria-label="전체 선택" id="all" type="checkbox"/>
+<label class="nm dir" for="all"><span data-i18n="selectAll">전체 선택</span> <span class="mut" id="cnt"></span></label>
+<div class="sortWrap">
+<button class="link" id="sortBtn" type="button"><span data-i18n="sortBtn">정렬 ▾</span></button>
+<div class="menu" hidden="" id="sortMenu">
+<button data-sort="name" type="button"><span data-i18n="sortName">이름순</span></button>
+<button data-sort="durAsc" type="button"><span data-i18n="sortShort">길이 짧은 순</span></button>
+<button data-sort="durDesc" type="button"><span data-i18n="sortLong">길이 긴 순</span></button>
+<button data-sort="time" type="button"><span data-i18n="sortOrder">잡힌 순서로 되돌리기</span></button>
+</div>
+</div>
+</div>
+<div id="list"></div>
+</section>
+<section class="card" hidden="" id="streamBox">
+<div class="strong"><span data-i18n="streamTitle">스트림 받기</span> <small id="sbName"></small></div>
+<div class="hintbox" hidden="" id="sbSetup">
+<div class="strong"><span data-i18n="streamSetupOnce">처음 한 번만 설치가 필요해요</span></div>
+<ol>
+<li><span><span data-i18n="installA"></span><code>zip-picker</code><span data-i18n="installB"> 폴더의 </span><code>설치.bat</code><span data-i18n="installC"> 을 더블클릭하세요.</span></span></li>
+<li><span data-i18n="streamReloadHint">크롬 확장 페이지에서 이 확장을 새로고침(⟳)하고, 권한을 허용하세요.</span></li>
+<li><span data-i18n="clickRecheckBelow">아래 [다시 확인]을 누르세요.</span></li>
+</ol>
+<div class="row"><button class="sm" id="sbRecheck"><span data-i18n="recheck">다시 확인</span></button><span class="msg" id="sbSetupMsg"></span></div>
+<div class="mut"><span data-i18n="streamFallbackHint">설치 전에는 위 목록의 '다른 방법으로 받기'(명령어 복사)로 받을 수 있어요.</span></div>
+</div>
+<div class="okbox" hidden="" id="sbDone">
+<span id="sbDoneText"></span> <button class="link" id="sbOpen"><span data-i18n="openFolder">폴더 열기</span></button>
+</div>
+<div class="warnbox" hidden="" id="sbErr"></div>
+<div class="mut" id="sbNote"></div>
+<div id="sbTracks">
+<div class="row between">
+<span class="mut" id="sbTrkLabel"></span>
+<button class="link" id="sbPasteToggle"><span data-i18n="pasteToReplace">붙여넣어서 바꾸기</span></button>
+</div>
+<div hidden="" id="sbPasteWrap">
+<textarea data-i18n-placeholder="sbPastePlaceholder" id="sbPaste" placeholder="트랙 리스트를 붙여넣기 (예: 00:00:00 Track01)" rows="4"></textarea>
+<div class="row"><button class="sm" id="sbPasteApply"><span data-i18n="apply">적용</span></button><button class="link" id="sbRetry"><span data-i18n="rereadPage">페이지에서 다시 읽기</span></button></div>
+</div>
+<div class="trktable" hidden="" id="sbTable"></div>
+<div class="mut" hidden="" id="sbInfo"></div>
+<label class="chk" id="sbSplitRow"><input id="sbSplit" type="checkbox"/><span data-i18n="splitByTime">시간표대로 자르기</span></label>
+<label class="chk" id="sbKeepRow"><input id="sbKeep" type="checkbox"/><span data-i18n="keepFullFile">자르지 않은 전체 파일도 남기기</span></label>
+</div>
+</section>
+<details class="card manual" hidden="" id="titleCard">
+<summary><span data-i18n="trackTitlesTitle">곡 제목 넣기</span> <small> <span data-i18n="optionalTag">(선택)</span></small></summary>
+<textarea data-i18n-placeholder="pasteTracksPlaceholder" id="paste" placeholder="곡 목록을 복사해서 붙여넣기 (Ctrl+V)" rows="3"></textarea>
+<div class="row"><button class="sm" id="btnApply"><span data-i18n="applyTitles">제목 적용</span></button><span class="msg" id="pasteMsg"></span></div>
+</details>
+<section class="okbox" hidden="" id="doneBox">
+<span id="doneText"></span> <button class="link" id="lnkFolder"><span data-i18n="openFolder">폴더 열기</span></button>
+</section>
+</div>
+<footer>
+<div id="saveBox">
+<details id="nameBox">
+<summary><span id="saveName"></span><small><span data-i18n="renameFolder">이름 바꾸기</span></small></summary>
+<label class="lbl" for="folder"><span data-i18n="saveFolder">저장 폴더</span> <small hidden="" id="codeChip"><span data-i18n="autoFolderHint">(자동: 품번 제목)</span></small></label>
+<input data-i18n-placeholder="folderPlaceholder" id="folder" placeholder="폴더 이름" type="text"/>
+</details>
+<div class="row" id="saveRow">
+<span class="mut" id="destLine"></span>
+<span class="row"><button class="link" hidden="" id="lnkMatch"><span data-i18n="matchConvFolder">변환 폴더 맞추기</span></button><button class="link" id="lnkPick" data-i18n="a_pickDest">저장 위치 고르기</button></span>
+</div>
+</div>
+<div hidden="" id="sbFoot">
+<div class="bigbar"><div id="sbBar"></div></div>
+<div class="msg" id="sbStatus"></div>
+<div class="row">
+<button class="ghost" hidden="" id="sbCancel" data-i18n="stop">중단</button>
+<button class="primary" id="sbGo" data-i18n="getBtn">받기</button>
+</div>
+</div>
+<div hidden="" id="dlFoot">
+<div class="bigbar"><div id="dlBar"></div></div>
+<div class="msg" id="dlStatus"></div>
+</div>
+<div class="msg" id="goMsg"></div>
+<div class="row"><button class="primary" id="go" data-i18n="a_selectSongs">곡을 선택하세요</button></div>
+<div class="links own">
+<button class="link" id="lnkPrune"><span data-i18n="removeUnchecked">선택 안 한 곡 지우기</span></button>
+<button class="link" id="lnkClear"><span data-i18n="clearList">목록 비우기</span></button>
+<button class="link" id="lnkGuide"><span data-i18n="guide">사용법</span></button>
+<button class="link" id="lnkDiag"><span data-i18n="copyDiag">진단 복사</span></button>
+<button class="link" id="lnkErrLog"><span data-i18n="errorLog">오류 기록</span></button>
+</div>
+</footer>
+<div class="page" hidden="" id="settings">
+<header><button aria-label="뒤로" class="ib" data-i18n-title="back" id="setBack" title="뒤로"><svg viewbox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></button><h1><span data-i18n="settings">설정</span></h1></header>
+<div class="scroll">
+<h2><span data-i18n="language">언어</span></h2>
+<div class="card"><div class="lang-chips"><button class="chip" data-lang-pick="ko" type="button">한국어</button><button class="chip" data-lang-pick="en" type="button">English</button><button class="chip" data-lang-pick="ja" type="button">日本語</button><button class="chip" data-lang-pick="zh-CN" type="button">简体中文</button></div></div>
+<h2><span data-i18n="numStyleSection">받기</span></h2>
+<div class="card">
+<div>
+<label class="lbl" for="numStyle"><span data-i18n="numStyleLabel">번호 모양</span></label>
+<select id="numStyle">
+<option data-i18n="numFull" value="full">【１】【２】 (전각)</option>
+<option data-i18n="numHalf" value="half">【01】【02】 (반각)</option>
+<option data-i18n="numNone" value="none">번호 없음</option>
+</select>
+</div>
+</div>
+<details class="adv-box">
+<summary><span data-i18n="advancedSettings">고급 설정</span></summary>
+<div class="card">
+<label class="chk"><input id="referer" type="checkbox"/><span><span data-i18n="refererLabel">403 오류가 나면 켜기</span><small><span data-i18n="refererShareHint">현재 탭 주소를 Referer로 보내기 (ZIP 받기 설정과 공유)</span></small></span></label>
+<div>
+<label class="lbl" for="script"><span data-i18n="pyScriptPath">파이썬 파일 경로</span> <small><span data-i18n="onlyWhenBlocked">(받기가 막힐 때만 필요)</span></small></label>
+<input id="script" placeholder="C:\Users\이름\...\audio_downloader.py" type="text"/>
+</div>
+</div>
+</details>
+<div class="mut"><span data-i18n="sharedFolderHint">저장 폴더와 저장 방식은 ZIP 받기 설정을 같이 써요.</span></div>
+</div>
+</div>
+<script src="../i18n.js"></script>
+<script src="../errlog.js"></script>
+<script src="../tracksource.js"></script>
+<script src="../organize.js"></script>
+<script src="../nativehost.js"></script>
+<script src="../savedir.js"></script>
+<script src="tracks.js"></script>
+<script src="native.js"></script>
+<script src="sidepanel.js"></script>
+</body>
+</html>

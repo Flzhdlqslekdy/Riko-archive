@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title data-i18n="appTitle">ZIP 골라 받기</title>
+<link href="sidepanel.css" rel="stylesheet"/>
+</head>
+<body data-tab="work">
+<header>
+<h1 class="mode"><button aria-pressed="true" id="modeZip"><span data-i18n="modeZip">ZIP 받기</span></button><button aria-pressed="false" id="modeAudio"><span data-i18n="modeAudio">음성 수집</span></button></h1>
+<button aria-label="설정" class="ib" data-i18n-title="settings" id="btnSettings" title="설정"><svg viewbox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"></path></svg></button>
+<button aria-label="더 보기" class="ib" data-i18n-title="more" id="btnMore" title="더 보기"><svg viewbox="0 0 24 24"><path d="M12 5.5h.01M12 12h.01M12 18.5h.01" stroke-width="3"></path></svg></button>
+</header>
+<iframe allow="clipboard-write" data-i18n-title="modeAudio" hidden="" id="audioFrame" title="음성 수집"></iframe>
+<div class="tabs" role="tablist">
+<button aria-selected="true" id="tabWork" role="tab"><span data-i18n="tabWork">이번 작품</span></button>
+<button aria-selected="false" id="tabQueue" role="tab"><span data-i18n="tabQueue">대기열</span><span class="count" hidden="" id="qBadge"></span></button>
+</div>
+<div class="scroll">
+<div class="big onWork" id="big"></div>
+<div class="work onWork" hidden="" id="workLine"></div>
+<div class="pct" hidden="" id="pct"></div>
+<section class="warnbox" hidden="" id="errBox"></section>
+<section class="card" hidden="" id="failBox">
+<b id="failTitle"></b>
+<div id="failList"></div>
+<div class="row" style="margin-top:8px;justify-content:space-between">
+<span class="mut" data-i18n="errCopyHint">계속 안 되면 진단 기록을 복사해 알려 주세요</span>
+<button class="link" id="failDiag"><span data-i18n="viewDiag">진단 기록 보기</span></button>
+</div>
+</section>
+<section class="okbox" hidden="" id="doneBox">
+<span id="doneText"></span> <button class="link" id="lnkFolder"><span data-i18n="openFolder">폴더 열기</span></button>
+</section>
+<section class="hintbox onWork" hidden="" id="emptyBox">
+<div class="lang-chips">
+<button class="chip" data-lang-pick="ko" type="button">한국어</button>
+<button class="chip" data-lang-pick="en" type="button">English</button>
+<button class="chip" data-lang-pick="ja" type="button">日本語</button>
+<button class="chip" data-lang-pick="zh-CN" type="button">简体中文</button>
+</div>
+<div class="strong"><span data-i18n="howToUse">사용 방법</span></div>
+<ol>
+<li><span><span data-i18n="emptyStep1a">이 패널을 연 채로 사이트의 </span><b data-i18n="zipDownload">ZIP 다운로드</b><span data-i18n="emptyStep1b"> 버튼을 누르세요.</span></span></li>
+<li><span data-i18n="emptyStep2">패널에 뜬 목록에서 받을 파일만 골라 저장하세요.</span></li>
+</ol>
+<div class="row" style="margin-top:8px"><button class="sm" id="lnkLinks"><span data-i18n="scanLinks">이 페이지 링크 읽기</span></button></div>
+</section>
+<section class="card onWork" hidden="" id="pickBox">
+<div class="lbl"><span data-i18n="detectedZip">감지된 ZIP</span></div>
+<select id="cands"></select>
+<div class="mut" id="candInfo"></div>
+</section>
+<section class="onWork" hidden="" id="main">
+<div class="dlcard">
+<div class="chips" id="chips"></div>
+<div class="anote" hidden="" id="audioNote"></div>
+<div class="quick">
+<button class="link" data-i18n-title="qDefTitle" id="qDef" title="mp3 + txt/pdf/이미지, wav 등 다른 음성은 제외"><span data-i18n="qDef">기본</span></button>
+<button class="link" id="qMp3"><span data-i18n="qMp3">mp3만</span></button>
+<button class="link" id="qAll"><span data-i18n="qAll">전체</span></button>
+<button class="link" id="qNone"><span data-i18n="qNone">해제</span></button>
+</div>
+<div class="search-row"><input data-i18n-placeholder="searchPlaceholder" id="fileSearch" placeholder="파일 이름 검색…" type="search"/></div>
+<div class="sum" id="sum"></div>
+<div class="tree" id="tree" role="tree"></div>
+</div>
+</section>
+<div class="big onQueue" id="qEmpty"><span data-i18n="queueEmpty">대기열이 비어 있어요</span></div>
+<section class="card onQueue" hidden="" id="queueBox">
+<div class="lbl"><span data-i18n="downloadQueue">받기 대기열</span> <small id="qCount"></small></div>
+<div class="warnbox" hidden="" id="qNote"></div>
+<div id="qList"></div>
+<div class="row" style="justify-content:center;margin-top:8px"><button class="link" id="qClear"><span data-i18n="clearQueue">대기열 비우기</span></button></div>
+</section>
+</div>
+<footer>
+<div class="onWork" hidden="" id="saveBox">
+<details>
+<summary><span id="saveName"></span><small><span data-i18n="renameFolder">이름 바꾸기</span></small></summary>
+<label class="lbl" for="folder"><span data-i18n="saveFolder">저장 폴더</span> <small id="folderNote"></small></label>
+<input data-i18n-placeholder="folderPlaceholder" id="folder" placeholder="폴더 이름" type="text"/>
+</details>
+<div class="row" id="saveRow">
+<span class="mut" id="saveInfo"></span>
+<button class="link" id="lnkPick" data-i18n="z_pickLocation">저장 위치 고르기</button>
+</div>
+</div>
+<div class="bigbar" hidden="" id="bar"><div id="barFill"></div></div>
+<div class="msg" id="goMsg"></div>
+<div class="mut" hidden="" id="awakeNote"><span data-i18n="keepOpenWakeLock">패널(또는 탭)을 닫지 마세요 · PC 잠자기 방지 중</span></div>
+<div class="row">
+<button class="ghost" hidden="" id="cancelRun"><span data-i18n="stop">중단</span></button>
+<button class="ghost onWork" hidden="" id="qAdd"></button>
+<button class="primary onWork" id="go" data-i18n="goWaiting">ZIP을 기다리는 중</button>
+<button class="primary onQueue" hidden="" id="qStart" data-i18n="queueAll">대기열 전부 받기</button>
+</div>
+</footer>
+<div class="page" hidden="" id="settings">
+<header><button aria-label="뒤로" class="ib" data-i18n-title="back" id="btnBack" title="뒤로"><svg viewbox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></button><h1><span data-i18n="settings">설정</span></h1></header>
+<div class="scroll">
+<h2><span data-i18n="basicSettings">기본 설정</span></h2>
+<div class="card">
+<div>
+<div class="lbl"><span data-i18n="language">언어</span></div>
+<div class="lang-chips">
+<button class="chip" data-lang-pick="ko" type="button">한국어</button>
+<button class="chip" data-lang-pick="en" type="button">English</button>
+<button class="chip" data-lang-pick="ja" type="button">日本語</button>
+<button class="chip" data-lang-pick="zh-CN" type="button">简体中文</button>
+</div>
+</div>
+<div id="setSaveBox">
+<label class="lbl"><span data-i18n="defaultSaveFolder">기본 저장 폴더</span> <small><span data-i18n="defaultSaveHint">(받은 파일이 쌓이는 곳. 한 번 고르면 계속 써요)</span></small></label>
+<div class="row" style="justify-content:space-between"><span class="mut" id="setSaveInfo"></span><button class="link" id="lnkSetPick" data-i18n="z_saveChoose">저장 폴더 고르기</button></div>
+<div class="msg" id="pairInfo"></div>
+</div>
+<div>
+<label class="lbl" for="saveMode"><span data-i18n="saveMode">저장 방식</span></label>
+<select id="saveMode">
+<option data-i18n="saveModeFolder" value="folder">고른 폴더에 바로 저장 (한 폴더에 모여요 · 권장)</option>
+<option data-i18n="saveModeBrowser" value="downloads">브라우저 다운로드로 저장 (파일마다 다운로드 기록이 생겨요)</option>
+</select>
+</div>
+<label class="chk"><input id="autoCancel" type="checkbox"/><span><span data-i18n="autoCancelLabel">사이트의 ZIP 통째 받기를 자동으로 취소</span><small><span data-i18n="autoCancelHint">끄면 통째 받기가 그대로 진행돼요. 이때는 '통째로 받기' 대신 사이트 버튼을 쓰면 돼요.</span></small></span></label>
+<div><label class="lbl" for="offSites"><span data-i18n="offSitesLabel">이 사이트에서는 끄기</span> <small><span data-i18n="offSitesHint">(한 줄에 하나. 예: example.com)</span></small></label><textarea id="offSites" rows="3" spellcheck="false" style="width:100%;box-sizing:border-box"></textarea></div>
+<label class="chk"><input id="mp3Only" type="checkbox"/><span><span data-i18n="mp3OnlyLabel">음성은 mp3 위주로 자동 선택</span><small><span data-i18n="mp3OnlyHint">txt·pdf·이미지·자막은 선택</span></small></span></label>
+<label class="chk"><input id="convertWav" type="checkbox"/><span><span data-i18n="convertWavLabel">wav는 mp3로 변환해서 받기</span><small><span data-i18n="convertWavHint">원본 wav는 저장 안 함</span></small></span></label>
+<div><label class="lbl" for="kbps"><span data-i18n="bitrateLabel">변환 음질</span></label><select id="kbps"><option data-i18n="kbps320" value="320">320 kbps (최고)</option><option value="256">256 kbps</option><option value="192">192 kbps</option></select></div>
+</div>
+<details class="adv-box">
+<summary><span data-i18n="advancedSettings">고급 설정</span></summary>
+<div class="card">
+<label class="chk"><input id="splitGroup" type="checkbox"/><span><span data-i18n="splitGroupLabel">자막 유무로 나눠 저장</span><small><span data-i18n="splitGroupHint">한글자막 / 번역필요(일·중 자막) / 자막필요(자막 없음). 끄면 고른 폴더에 작품 폴더를 바로 만들어요.</span></small></span></label>
+<div><label class="lbl" for="minKbps"><span data-i18n="minKbpsLabel">mp3 음질 기준</span></label><select id="minKbps"><option data-i18n="minKbps320" value="320">320 미만이면 wav 변환 권장</option><option data-i18n="minKbps256" value="256">256 미만이면 wav 변환 권장</option><option data-i18n="minKbps192" value="192">192 미만이면 wav 변환 권장</option></select></div>
+<div id="hostGroup" hidden>
+<label class="chk"><input id="hostConv" type="checkbox"/><span><span data-i18n="hostConvLabel">m4a·aac·ogg·flac·mp4·avi 같은 소리/영상도 mp3로</span><small><span data-i18n="hostConvHint">검사하고 바꿔서 받아요 (연결 프로그램 필요)</span></small></span></label>
+<div>
+<div class="mut" id="hostInfo" style="white-space:pre-wrap"></div>
+<div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="link" hidden="" id="lnkHostPick">변환 폴더 고르기</button><button class="link" id="lnkHostCheck"><span data-i18n="recheck">다시 확인</span></button></div>
+</div>
+</div>
+<label class="chk"><input id="hideDone" type="checkbox"/><span><span data-i18n="hideDoneLabel">다 받으면 DLsite 비표시 작품으로 옮기기</span><small><span data-i18n="hideDoneHint">DLsite에 로그인돼 있어야 해요. Play의 비표시 목록에서 되돌릴 수 있어요</span></small></span></label>
+<label class="chk"><input id="referer" type="checkbox"/><span><span data-i18n="refererLabel">403 오류가 나면 켜기</span><small><span data-i18n="refererHint">현재 탭 주소를 Referer로 보내기</span></small></span></label>
+<div>
+<label class="lbl" for="enc"><span data-i18n="encLabel">파일 이름 인코딩</span> <small><span data-i18n="encHint">(글자가 깨져 보이면 바꿔 보세요)</span></small></label>
+<select id="enc">
+<option data-i18n="auto" value="auto">자동</option>
+<option value="utf-8">UTF-8</option>
+<option data-i18n="encShiftJis" value="shift_jis">일본어 (Shift_JIS)</option>
+<option data-i18n="encCp949" value="euc-kr">한국어 (CP949)</option>
+<option data-i18n="encGb18030" value="gb18030">중국어 (GB18030)</option>
+</select>
+</div>
+<div class="mut"><span data-i18n="legalNotice">이용 권한이 있는 콘텐츠를 개인적으로 보관하는 용도로만 쓰세요.</span></div>
+</div>
+</details>
+<div class="mut"><span data-i18n="diagMenuHint">진단 기록은 오른쪽 위 ⋮ 메뉴에 있어요.</span></div>
+</div>
+<div class="msg" id="setMsg"></div>
+</div>
+<div class="page" hidden="" id="errPage">
+<header><button aria-label="뒤로" class="ib" data-i18n-title="back" id="errBack" title="뒤로"><svg viewbox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></button><h1><span data-i18n="errorLog">오류 기록</span></h1></header>
+<div class="scroll">
+<div class="mut"><span data-i18n="errorLogHint">오류가 나면 자동으로 남고, 브라우저를 껐다 켜도 있어요. 주소의 ? 뒤와 로그인 정보는 저장하지 않아요.</span></div>
+<pre class="diag errlog" id="errText"></pre>
+<div class="mut" id="errCount"></div>
+<div class="row"><button class="sm" id="errCopy"><span data-i18n="copy">복사</span></button><button class="link" id="errClear"><span data-i18n="clear">지우기</span></button></div>
+<div class="msg" id="errMsg"></div>
+</div>
+</div>
+<div class="modal" hidden="" id="menu">
+<div aria-label="더 보기" aria-modal="true" class="mbox" role="dialog">
+<button aria-label="작은 창으로 열기" class="item menu-item" data-i18n-title="miniTitle" id="btnMini" title="작은 창으로 열기 (사이드바는 닫아도 돼요)"><svg viewbox="0 0 24 24"><rect height="14" rx="3" width="18" x="3" y="5"></rect><rect height="5" rx="1" width="6" x="12" y="11"></rect></svg><span data-i18n="openMini">작은 창으로 열기</span></button>
+<button aria-label="탭으로 크게 열기" class="item menu-item" data-i18n-title="openTab" id="btnTab" title="탭으로 크게 열기"><svg viewbox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"></path></svg><span data-i18n="openTab">탭으로 크게 열기</span></button>
+<button class="item onAudio" data-au="lnkPrune"><span data-i18n="removeUnchecked">선택 안 한 곡 지우기</span></button>
+<button class="item onAudio" data-au="lnkGuide"><span data-i18n="guide">사용법</span></button>
+<button class="item onAudio" data-au="lnkDiag"><span data-i18n="copyDiag">진단 복사</span></button>
+<button class="item onZip" id="lnkReload"><span data-i18n="reloadList">목록 다시 불러오기</span></button>
+<button class="item onZip" id="lnkWhole"><span data-i18n="downloadFullZip">통째로 받기</span></button>
+<details class="manual onZip" id="manual">
+<summary><span data-i18n="manualUrlLabel">ZIP 또는 파일 목록 주소를 직접 넣기</span></summary>
+<div class="row">
+<input data-i18n-placeholder="manualUrlPlaceholder" id="manualUrl" placeholder="https://.../RJ343985.zip 또는 .../api/tracks/…" type="text"/>
+<button class="sm" id="manualGo"><span data-i18n="load">불러오기</span></button>
+</div>
+</details>
+<details class="manual onZip" id="diag">
+<summary><span data-i18n="diagLog">진단 기록</span> <small> <span data-i18n="whenNotDetected">(감지가 안 될 때)</span></small></summary>
+<pre class="diag" id="diagText"></pre>
+<div class="row"><button class="link" id="diagCopy"><span data-i18n="copy">복사</span></button><button class="link" id="diagClear"><span data-i18n="clear">지우기</span></button></div>
+</details>
+<button class="item" id="lnkErrLog"><span data-i18n="errorLog">오류 기록</span></button>
+<button class="item danger onZip" id="lnkClear"><span data-i18n="clearDetected">감지 목록 비우기</span></button>
+<button class="item danger onAudio" data-au="lnkClear"><span data-i18n="clearTracks">곡 목록 비우기</span></button>
+<button class="ghost" id="menuClose"><span data-i18n="close">닫기</span></button>
+</div>
+</div>
+<div class="modal" hidden="" id="qModal">
+<div aria-labelledby="qmTitle" aria-modal="true" class="mbox" role="dialog">
+<div class="mt" id="qmTitle"></div>
+<div class="mtext" id="qmText"></div>
+<div id="qmBtns"></div>
+</div>
+</div>
+<div class="modal" hidden="" id="modal">
+<div aria-labelledby="mTitle" aria-modal="true" class="mbox" role="dialog">
+<div class="mt" id="mTitle" data-i18n="doneOkTitle">저장 완료!</div>
+<div class="mtext" id="mText"></div>
+<button class="primary" id="mClose"><span data-i18n="ok">확인</span></button>
+</div>
+</div>
+<script src="i18n.js"></script>
+<script src="errlog.js"></script>
+<script src="zipindex.js"></script>
+<script src="convert-core.js"></script>
+<script src="tracksource.js"></script>
+<script src="organize.js"></script>
+<script src="nativehost.js"></script>
+<script src="savedir.js"></script>
+<script src="playhide.js"></script>
+<script src="sidepanel.js"></script>
+<script src="offsites.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+/* 색·글꼴·버튼·카드·아래 조작부는 ../sidepanel.css(ZIP 받기)를 그대로 쓴다. 여기는 음성 수집에만 있는 것 */
+body.embedded .own { display: none !important; }
+ol { margin: 6px 0; padding-left: 20px; }
+code { background: var(--soft); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+textarea { width: 100%; resize: vertical; margin: 4px 0 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; font: inherit; font-size: 13px; }
+.row.between { justify-content: space-between; }
+.links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* 형식 고르기: ZIP의 확장자 칩과 같은 모양 */
+.chips button.chip { cursor: pointer; }
+.chips button.chip.s { background: var(--blue); color: var(--on-blue); }
+.kbps { padding: 0 14px 4px; }
+.kbps select { width: auto; }
+#engineNote { margin: 0 10px 6px; }
+
+/* 곡 줄: ZIP 파일 줄(.tr)에 상태 글자와 막대를 덧붙인다 */
+.trk { border-top: 1px solid var(--line); }
+.trkTop.tr { border-top: 0; }
+.tr .nm input, .tr input.nm { border: 0; background: transparent; min-height: 28px; padding: 0; }
+.trk .meta { padding: 0 12px 4px 38px; font-size: 12px; color: var(--muted); }
+.trk .meta.err { color: var(--err); font-weight: 600; }
+.trk .meta.ok { color: var(--text); font-weight: 500; }
+.trk .bar { height: 3px; margin: 0 12px 4px 38px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+.trk .bar > div { height: 100%; background: var(--blue); }
+.trk .fix { margin: 0 12px 6px 38px; }
+.nmStatic { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grip { color: var(--muted); cursor: grab; font-size: 14px; line-height: 1; padding: 4px 2px; user-select: none; flex: none; letter-spacing: -2px; }
+.trk.dragging { opacity: .35; }
+.trk.over-top { box-shadow: 0 -2px 0 0 var(--blue); }
+.trk.over-bottom { box-shadow: 0 2px 0 0 var(--blue); }
+.trk button.ib { width: 28px; height: 28px; color: var(--muted); }
+
+.sortWrap { position: relative; flex: none; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px; min-width: 170px; display: flex; flex-direction: column; }
+.menu button { text-align: left; min-height: 28px; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+.menu button:hover { background: var(--soft); }
+
+/* 스트림 */
+#streamBox, #sbTracks, #dlFoot, #sbFoot { display: flex; flex-direction: column; gap: 6px; }
+.trktable { max-height: 230px; overflow: auto; margin: 0 -14px; }
+.trow .tm { color: var(--muted); font-size: 11px; width: 58px; flex: none; font-variant-numeric: tabular-nums; }
+.trow input[type=text] { flex: 1; min-width: 0; min-height: 28px; border: 0; background: transparent; padding: 0 4px; }
+.trow.off { opacity: .45; }
+#sbCancel { flex: 1; color: var(--err); }
+#sbDone, #sbErr { overflow-wrap: break-word; }
+#sbDone, #sbSetup { background: var(--soft); }
+#destLine { min-width: 0; }
+#saveRow { flex-wrap: wrap; }
+
+/* 대기열 */
+.qnow { display: flex; flex-direction: column; gap: 4px; }
+.qt { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qpct { font-weight: 600; font-size: 13px; flex: none; }
+.grow { flex: 1; min-width: 0; }
+#qView, #qList { display: flex; flex-direction: column; gap: 8px; }
+.qj { background: var(--card); border-radius: 12px; padding: 8px 14px; display: flex; flex-direction: column; gap: 6px; }
+.qj.done, .qj.stop { opacity: .8; }
+.qj .row { gap: 8px; }
+button.round { background: var(--soft); border-radius: 8px; width: 28px; height: 28px; flex: none; font-size: 12px; }
+.qn { width: 18px; height: 18px; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+.qn.run, .qn.done { background: var(--blue); color: var(--on-blue); }
+.qn.fail { background: var(--err-soft); color: var(--err); }
+.qs { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs.err { color: var(--err); }
+body.qmode .scroll:not(.page .scroll) > :not(#qView), body.qmode footer { display: none !important; }
+#qEmpty { padding: 2px 6px 0; }
