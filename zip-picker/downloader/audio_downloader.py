@@ -566,6 +566,10 @@ def get_ffmpeg():
     p = shutil.which("ffmpeg")
     if p:
         return p
+    if sys.platform == "darwin":  # Dock에서 켠 크롬은 PATH에 Homebrew 폴더를 넣어 주지 않는다
+        for c in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+            if os.access(c, os.X_OK):
+                return c
     raise DlError("ffmpeg를 찾지 못했어요. pip install imageio-ffmpeg 를 먼저 실행하세요")
 
 
@@ -710,30 +714,29 @@ def notify(title, msg, folder=None):
 
 
 # 맥 알림 창 스크립트 (CI가 osacompile로 문법만 확인한다)
+# [폴더 열기]도 이 스크립트 안에서 처리한다: 패널을 닫아 연결 프로그램이 먼저 끝나도 창과 버튼이 제대로 동작하게
 MAC_NOTIFY_SCRIPT = [
     "on run argv",
     "activate",
     "if (count of argv) > 2 then",
     'set r to display dialog (item 2 of argv) with title (item 1 of argv) buttons {"닫기", "폴더 열기"} default button "폴더 열기" giving up after 600',
-    'if button returned of r is "폴더 열기" then return "open"',
+    'if button returned of r is "폴더 열기" then do shell script "open -- " & quoted form of (item 3 of argv)',
     "else",
     'display dialog (item 2 of argv) with title (item 1 of argv) buttons {"확인"} default button "확인" with icon caution giving up after 600',
     "end if",
-    'return ""',
     "end run",
 ]
 
 
 def notify_mac(title, msg, folder=None):
-    """맥 알림 창(osascript display dialog). folder를 주면 [열기]를 누를 때 Finder로 연다. 10분 뒤 저절로 닫힌다"""
+    """맥 알림 창(osascript display dialog). 기다리지 않고 따로 띄운다(새 세션):
+    연결 프로그램이 끝나도 창이 남고 [폴더 열기]가 동작한다. 10분 뒤 저절로 닫힌다"""
     cmd = ["osascript"]
     for ln in MAC_NOTIFY_SCRIPT:
         cmd += ["-e", ln]
-    cmd += [title, msg] + ([folder] if folder else [])
+    cmd += [title, msg] + ([folder] if folder and os.path.isdir(folder) else [])
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if folder and r.stdout.strip() == "open" and os.path.isdir(folder):
-            subprocess.run(["open", "--", folder], capture_output=True, timeout=15)
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception:
         pass
 

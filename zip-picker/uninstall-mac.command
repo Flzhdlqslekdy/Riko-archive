@@ -8,8 +8,8 @@ echo
 echo " ZIP picker helper - uninstall (macOS). Downloaded files are kept."
 echo
 PY="$VENV/bin/python"
-[ -x "$PY" ] || PY="$(command -v python3 || true)"
-if [ -n "$PY" ]; then
+# 전용 환경이 없으면 python을 찾지 않는다(가짜 /usr/bin/python3가 설치 팝업을 띄울 수 있어서). 아래 셸 방식으로 지운다
+if [ -x "$PY" ]; then
   (cd "$HERE/downloader" && "$PY" install_host.py --uninstall)
 else
   # python이 없어도 등록 파일만 지우면 된다

@@ -181,8 +181,11 @@ def ask_dir_mac(initial):
     if initial and os.path.isdir(initial):
         cmd.append(initial)
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if r.returncode != 0:  # 취소(-128)나 오류
-        return ""
+    if r.returncode != 0:
+        if "-128" in (r.stderr or ""):  # 사용자가 [취소]를 누름
+            return ""
+        # 권한·세션 문제로 창을 못 띄운 것. 조용히 넘기지 않고 패널에 이유를 보인다(pick_job이 오류로 보냄)
+        raise ValueError("폴더 선택 창을 띄우지 못했어요: " + ((r.stderr or "").strip()[:200] or "code %d" % r.returncode))
     p = r.stdout.strip()
     return p.rstrip("/") or p
 

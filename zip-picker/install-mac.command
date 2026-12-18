@@ -21,9 +21,15 @@ echo " (mp3 convert / audio download helper. No admin rights needed.)"
 echo
 
 PY=""
-for c in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
-  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys, venv; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; then
-    PY="$(command -v "$c")"
+TRIED=" "
+for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 "$(command -v python3 2>/dev/null)" /usr/bin/python3; do
+  [ -n "$c" ] && [ -x "$c" ] || continue
+  case "$TRIED" in *" $c "*) continue ;; esac  # 같은 파일은 한 번만 확인
+  TRIED="$TRIED$c "
+  # /usr/bin/python3는 개발자 도구가 없으면 가짜 파일이라, 실행하면 설치 팝업이 뜬다. 도구가 있을 때만 쓴다
+  if [ "$c" = /usr/bin/python3 ] && ! xcode-select -p >/dev/null 2>&1; then continue; fi
+  if "$c" -c 'import sys, venv; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+    PY="$c"
     break
   fi
 done

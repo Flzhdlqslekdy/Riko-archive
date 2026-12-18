@@ -17,7 +17,7 @@
 3. 왼쪽 위 **압축해제된 확장 프로그램 로드** → **안쪽 `zip-picker/zip-picker` 폴더**(`manifest.json`이 들어 있는 폴더)를 고릅니다.
 4. *(선택)* m4a·flac·영상 변환에는 Python이 필요합니다(폴더를 옮기면 다시 실행).
    - **Windows**: `zip-picker/설치.bat`을 더블클릭하세요.
-   - **macOS** *(시험판)*: **터미널**을 열고 `bash ` (bash 뒤에 띄어쓰기)를 입력한 뒤 `zip-picker/install-mac.command` 파일을 터미널 창에 끌어다 놓고 Enter. (더블클릭은 macOS가 막을 수 있어요: 시스템 설정 → 개인정보 보호 및 보안 → **그래도 열기**) 맥에는 Windows Defender 검사가 없습니다. 제거는 `uninstall-mac.command`.
+   - **macOS** *(시험판)*: **터미널**을 열고 `bash ` (bash 뒤에 띄어쓰기)를 입력한 뒤 `zip-picker/install-mac.command` 파일을 터미널 창에 끌어다 놓고 Enter. (더블클릭은 macOS가 막을 수 있어요: 시스템 설정 → 개인정보 보호 및 보안 → **그래도 열기**) 맥에는 Windows Defender 검사가 없습니다. 제거도 같은 방법으로 `uninstall-mac.command`를 실행하세요.
 
 ### 사용 방법
 1. 크롬 오른쪽 위 확장 아이콘을 눌러 **사이드패널**을 엽니다.
@@ -42,7 +42,7 @@
 3. Click **Load unpacked** → select the **inner `zip-picker/zip-picker` folder** (the one containing `manifest.json`).
 4. *(Optional)* Converting m4a, flac, or video requires Python. Run the installer again if you move the folder.
    - **Windows**: double-click `zip-picker/설치.bat` (installer).
-   - **macOS** *(beta)*: open **Terminal**, type `bash ` (with a space), drag the `zip-picker/install-mac.command` file into the window, and press Enter. (Double-clicking may be blocked by macOS: System Settings → Privacy & Security → **Open Anyway**.) There is no Windows Defender scan on Mac. To remove, run `uninstall-mac.command`.
+   - **macOS** *(beta)*: open **Terminal**, type `bash ` (with a space), drag the `zip-picker/install-mac.command` file into the window, and press Enter. (Double-clicking may be blocked by macOS: System Settings → Privacy & Security → **Open Anyway**.) There is no Windows Defender scan on Mac. To remove, run `uninstall-mac.command` the same way (`bash ` + drag + Enter).
 
 ### How to Use
 1. Click the extension icon in Chrome's toolbar to open the **Side Panel**.
@@ -67,7 +67,7 @@
 3. **パッケージ化されていない拡張機能を読み込む** → **内側の `zip-picker/zip-picker` フォルダー**（`manifest.json` があるフォルダー）を選びます。
 4. *(任意)* m4a・flac・動画の変換にはPythonが必要です（フォルダー移動時は再実行）。
    - **Windows**: `zip-picker/설치.bat`（インストーラー）を実行してください。
-   - **macOS** *(試験版)*: **ターミナル**で `bash `（後ろに空白）と入力し、`zip-picker/install-mac.command` をウインドウにドラッグして Enter。（ダブルクリックはmacOSに止められることがあります: システム設定 → プライバシーとセキュリティ →**このまま開く**）MacではWindows Defenderの検査はありません。削除は `uninstall-mac.command`。
+   - **macOS** *(試験版)*: **ターミナル**で `bash `（後ろに空白）と入力し、`zip-picker/install-mac.command` をウインドウにドラッグして Enter。（ダブルクリックはmacOSに止められることがあります: システム設定 → プライバシーとセキュリティ →**このまま開く**）MacではWindows Defenderの検査はありません。削除も同じ方法で `uninstall-mac.command` を実行してください。
 
 ### 使い方
 1. Chrome右上の拡張アイコンを押して**サイドパネル**を開きます。
@@ -92,7 +92,7 @@
 3. 点击**加载已解压的扩展程序** → 选择**内层的 `zip-picker/zip-picker` 文件夹**（包含 `manifest.json` 的文件夹）。
 4. *(可选)* 转换 m4a、flac 或视频需要 Python，移动文件夹后需重新运行安装程序。
    - **Windows**：双击运行 `zip-picker/설치.bat`（安装程序）。
-   - **macOS** *(测试版)*：打开**终端**，输入 `bash `（后面带空格），把 `zip-picker/install-mac.command` 拖进窗口后按回车。（双击可能被 macOS 阻止：系统设置 → 隐私与安全性 →**仍要打开**）Mac 上没有 Windows Defender 扫描。卸载请运行 `uninstall-mac.command`。
+   - **macOS** *(测试版)*：打开**终端**，输入 `bash `（后面带空格），把 `zip-picker/install-mac.command` 拖进窗口后按回车。（双击可能被 macOS 阻止：系统设置 → 隐私与安全性 →**仍要打开**）Mac 上没有 Windows Defender 扫描。卸载时用同样的方法运行 `uninstall-mac.command`。
 
 ### 使用方法
 1. 点击 Chrome 工具栏上的扩展图标打开**侧边栏**。
