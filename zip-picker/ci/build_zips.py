@@ -14,12 +14,15 @@ import sys
 import zipfile
 
 SKIP_DIRS = {"__pycache__", ".git"}
+SKIP_FILES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 
 
 def add_tree(z, src, arc):
     for dp, dns, fns in os.walk(src):
         dns[:] = sorted(d for d in dns if d not in SKIP_DIRS)
         for fn in sorted(fns):
+            if fn in SKIP_FILES or fn.endswith((".pyc", ".pyo")) or fn.startswith("._"):
+                continue
             add_file(z, os.path.join(dp, fn), arc + "/" + os.path.relpath(os.path.join(dp, fn), src).replace(os.sep, "/"))
 
 
@@ -54,7 +57,8 @@ def check(path):
         names = z.namelist()
         bad = [i.filename for i in z.infolist() if any(ord(c) > 127 for c in i.filename) and not (i.flag_bits & 0x800)]
         assert not bad, "UTF-8 표시 없는 이름: %r" % bad
-        assert "zip-picker/zip-picker/manifest.json" in names
+        for need in ("zip-picker/zip-picker/manifest.json", "zip-picker/downloader/install_host.py", "zip-picker/downloader/native_host.py", "zip-picker/downloader/audio_downloader.py"):
+            assert need in names, "빠진 파일: " + need
         for i in z.infolist():
             if i.filename.endswith(".command"):
                 assert (i.external_attr >> 16) & 0o111, "실행 권한 없음: " + i.filename

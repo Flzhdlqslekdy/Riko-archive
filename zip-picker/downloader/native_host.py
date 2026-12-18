@@ -126,7 +126,7 @@ def kill_tree(proc):
             r = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if r.returncode == 0:
                 return
-        elif sys.platform == "darwin" or os.name == "posix":
+        else:
             # 맥·리눅스: 받기 도구는 새 묶음(세션)으로 띄웠다(posix_popen_kw). 묶음째 끝내야 자식 ffmpeg도 같이 멈춘다
             import signal
 

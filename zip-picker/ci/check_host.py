@@ -189,7 +189,10 @@ def main():
     srv = start_server(srv_dir)
     base = "http://127.0.0.1:%d/" % srv.server_address[1]
 
-    env = dict(os.environ, AUDIO_DL_CONF=os.path.join(work, "conf"), AUDIO_DL_PICK=conv, AUDIO_DL_NO_OPEN="1", AUDIO_DL_POPUP_LOG=os.path.join(work, "popup.log"))
+    env = dict(os.environ)
+    if IS_MAC:  # Dock에서 켠 크롬이 도우미에 주는 것과 같은 최소 PATH로 시험한다
+        env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+    env = dict(env, AUDIO_DL_CONF=os.path.join(work, "conf"), AUDIO_DL_PICK=conv, AUDIO_DL_NO_OPEN="1", AUDIO_DL_POPUP_LOG=os.path.join(work, "popup.log"))
     print("== 2) 연결 프로그램과 대화 ==")
     h = Host(path, env)
 

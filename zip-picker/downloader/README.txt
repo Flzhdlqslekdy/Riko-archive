@@ -20,7 +20,8 @@ audio_downloader.py - 오디오 수집기의 "스트림 받기" 도구
 - 연결 프로그램: taskkill이 막히는 환경에서는 proc.kill()로 확실히 끝냅니다(전에는 조용히 실패해 안 멈췄습니다).
 
 [2026-12-18 맥(macOS) 지원 시험판]
-- 설치: zip-picker 폴더의 install-mac.command (Finder에서 더블클릭, 막히면 터미널에서 bash install-mac.command)
+- 설치: 터미널에서 bash 를 치고 띄어쓴 뒤 zip-picker 폴더의 install-mac.command를 끌어다 놓고 Enter.
+  (내려받은 .command는 macOS가 더블클릭을 막을 수 있음: 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기. bash로 돌리면 이 검사를 거치지 않음)
   ~/.audio_downloader/venv 에 전용 python 환경을 만들고 requests·imageio-ffmpeg를 넣은 뒤 등록합니다(관리자 권한 불필요, Homebrew python의 pip 막힘 회피).
   등록 위치: ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.audiosniffer.downloader.json
   (Edge·Brave·Chromium·Vivaldi·Chrome Beta는 그 브라우저 폴더가 있으면 같이 등록). 실행 파일은 ~/.audio_downloader/native_host.sh
