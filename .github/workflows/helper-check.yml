@@ -69,21 +69,9 @@ jobs:
           test ! -e "$A/Microsoft Edge/NativeMessagingHosts/com.audiosniffer.downloader.json"
           test ! -e "$HOME/.audio_downloader/venv"
           test ! -e "$HOME/.audio_downloader/native_host.sh"
+      # 맥의 zip 명령은 한글 이름(설치.bat)을 윈도우에서 깨지게 만든다 -> 파이썬으로 만든다(UTF-8 표시·실행 권한 확인 포함)
       - name: Build download packages
-        run: |
-          mkdir -p dist/win/zip-picker dist/mac/zip-picker
-          for d in win mac; do
-            cp -R "$ROOT/zip-picker" "dist/$d/zip-picker/zip-picker"
-            cp -R "$ROOT/downloader" "dist/$d/zip-picker/downloader"
-            [ -f "$ROOT/README.md" ] && cp "$ROOT/README.md" "dist/$d/zip-picker/"
-          done
-          cp "$ROOT"/*.bat dist/win/zip-picker/
-          cp "$ROOT/install-mac.command" "$ROOT/uninstall-mac.command" dist/mac/zip-picker/
-          chmod +x dist/mac/zip-picker/*.command
-          find dist -name "__pycache__" -prune -exec rm -rf {} +
-          (cd dist/win && zip -qr ../zip-picker-windows.zip zip-picker)
-          (cd dist/mac && zip -qr ../zip-picker-mac.zip zip-picker)
-          unzip -Z dist/zip-picker-mac.zip | grep "\.command"
+        run: python3 -B "$ROOT/ci/build_zips.py" "$ROOT" dist
       - uses: actions/upload-artifact@v4
         with:
           name: zip-picker-windows
