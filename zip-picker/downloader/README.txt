@@ -19,6 +19,18 @@ audio_downloader.py - 오디오 수집기의 "스트림 받기" 도구
 - 연결 프로그램: 늦게 도착한 옛 작업의 cancel은 무시합니다("이미 끝난 작업이에요"). 이미 끝난 작업의 cancel도 거절합니다.
 - 연결 프로그램: taskkill이 막히는 환경에서는 proc.kill()로 확실히 끝냅니다(전에는 조용히 실패해 안 멈췄습니다).
 
+[2026-12-18 맥(macOS) 지원 시험판]
+- 설치: zip-picker 폴더의 install-mac.command (Finder에서 더블클릭, 막히면 터미널에서 bash install-mac.command)
+  ~/.audio_downloader/venv 에 전용 python 환경을 만들고 requests·imageio-ffmpeg를 넣은 뒤 등록합니다(관리자 권한 불필요, Homebrew python의 pip 막힘 회피).
+  등록 위치: ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.audiosniffer.downloader.json
+  (Edge·Brave·Chromium·Vivaldi·Chrome Beta는 그 브라우저 폴더가 있으면 같이 등록). 실행 파일은 ~/.audio_downloader/native_host.sh
+- 제거: uninstall-mac.command (등록 파일과 전용 python 환경만 지움, 받은 파일은 그대로)
+- 맥에서 다른 점: 바이러스 검사(Windows Defender)는 없음(검사 단계를 건너뜀). 폴더 고르기·완료 알림은 맥 기본 창(osascript), 폴더 열기는 Finder.
+  받기 중단 때 자식 ffmpeg까지 같이 끝냄(새 프로세스 묶음으로 띄움).
+- 확인: GitHub Actions(macos-latest)에서 설치→크롬 방식으로 연결 프로그램 실행(변환·받기·중단·폴더 열기)→제거를 돌림 (.github/workflows/helper-check.yml, ci/check_host.py).
+  진짜 맥의 크롬 화면에서 눌러 보는 것은 아직 확인 못 함.
+- 파이썬을 바꾸거나(brew upgrade 등) 이 폴더를 옮기면 install-mac.command를 다시 실행하세요.
+
 [무슨 일을 하나]
 m3u8(조각난 스트림) 주소나 음성 파일 주소를 받아서 파일 하나로 합쳐 저장합니다.
 - DASH(.mpd)도 받습니다(ffmpeg가 조각을 받아 합침).

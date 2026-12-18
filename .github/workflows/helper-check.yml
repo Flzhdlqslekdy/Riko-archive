@@ -1,0 +1,127 @@
+# ZIP picker helper check: macOS / Windows에서 설치 스크립트를 실제로 돌리고, 등록된 연결 프로그램을 크롬 방식대로 실행해 확인한다.
+# 끝나면 배포용 zip 2개(윈도우용·맥용)를 Artifacts로 남긴다(Releases에 올리는 건 사람이 한다).
+# 공개 저장소에서만 자동 실행(맥 실행 시간이 무료). 비공개 저장소에서는 Actions 탭의 "Run workflow"로만 돈다.
+name: helper-check
+
+on:
+  push:
+    paths:
+      - "**/downloader/**"
+      - "**/zip-picker/**"
+      - "**/*.command"
+      - "**/*.bat"
+      - "**/ci/**"
+      - ".github/workflows/helper-check.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find project folder
+        run: |
+          if [ -d zip-picker/downloader ]; then echo "ROOT=$PWD/zip-picker" >> "$GITHUB_ENV"; else echo "ROOT=$PWD" >> "$GITHUB_ENV"; fi
+      - name: Runner info
+        run: |
+          sw_vers; uname -m; which python3; python3 --version
+      - name: Scripts keep exec bit and LF line endings
+        run: |
+          for f in install-mac.command uninstall-mac.command; do
+            test -x "$ROOT/$f" || { echo "::error::$f has no exec bit"; exit 1; }
+            if grep -q $'\r' "$ROOT/$f"; then echo "::error::$f has CRLF"; exit 1; fi
+            bash -n "$ROOT/$f"
+          done
+      - name: Pretend Edge is installed (to check multi-browser registration)
+        run: mkdir -p "$HOME/Library/Application Support/Microsoft Edge"
+      - name: Install (first time)
+        env:
+          ZP_NONINTERACTIVE: "1"
+        run: bash "$ROOT/install-mac.command"
+      - name: Install again (re-run must also work)
+        env:
+          ZP_NONINTERACTIVE: "1"
+        run: bash "$ROOT/install-mac.command"
+      - name: Registered for Chrome and Edge
+        run: |
+          set -x
+          A="$HOME/Library/Application Support"
+          cat "$A/Google/Chrome/NativeMessagingHosts/com.audiosniffer.downloader.json"
+          test -f "$A/Microsoft Edge/NativeMessagingHosts/com.audiosniffer.downloader.json"
+          test ! -e "$A/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.audiosniffer.downloader.json"
+          cat "$HOME/.audio_downloader/native_host.sh"
+          cd "$ROOT/downloader" && "$HOME/.audio_downloader/venv/bin/python" install_host.py --status
+      - name: Talk to the helper like Chrome does
+        run: '"$HOME/.audio_downloader/venv/bin/python" -B "$ROOT/ci/check_host.py" "$ROOT"'
+      - name: Uninstall
+        env:
+          ZP_NONINTERACTIVE: "1"
+        run: |
+          bash "$ROOT/uninstall-mac.command"
+          A="$HOME/Library/Application Support"
+          test ! -e "$A/Google/Chrome/NativeMessagingHosts/com.audiosniffer.downloader.json"
+          test ! -e "$A/Microsoft Edge/NativeMessagingHosts/com.audiosniffer.downloader.json"
+          test ! -e "$HOME/.audio_downloader/venv"
+          test ! -e "$HOME/.audio_downloader/native_host.sh"
+      - name: Build download packages
+        run: |
+          mkdir -p dist/win/zip-picker dist/mac/zip-picker
+          for d in win mac; do
+            cp -R "$ROOT/zip-picker" "dist/$d/zip-picker/zip-picker"
+            cp -R "$ROOT/downloader" "dist/$d/zip-picker/downloader"
+            [ -f "$ROOT/README.md" ] && cp "$ROOT/README.md" "dist/$d/zip-picker/"
+          done
+          cp "$ROOT"/*.bat dist/win/zip-picker/
+          cp "$ROOT/install-mac.command" "$ROOT/uninstall-mac.command" dist/mac/zip-picker/
+          chmod +x dist/mac/zip-picker/*.command
+          find dist -name "__pycache__" -prune -exec rm -rf {} +
+          (cd dist/win && zip -qr ../zip-picker-windows.zip zip-picker)
+          (cd dist/mac && zip -qr ../zip-picker-mac.zip zip-picker)
+          unzip -Z dist/zip-picker-mac.zip | grep "\.command"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-picker-windows
+          path: dist/zip-picker-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-picker-mac
+          path: dist/zip-picker-mac.zip
+
+  windows:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Find project folder
+        shell: pwsh
+        run: |
+          if (Test-Path zip-picker/downloader) { "ROOT=$PWD\zip-picker" >> $env:GITHUB_ENV } else { "ROOT=$PWD" >> $env:GITHUB_ENV }
+      - name: Packages (Windows users install these by hand, as README says)
+        run: python -m pip install requests imageio-ffmpeg
+      # 한글 파일 이름이 cmd 코드페이지에서 깨지지 않게 PowerShell에서 cmd를 부른다. pause는 NUL 입력으로 넘긴다
+      - name: Install with the same 설치.bat users double-click
+        shell: pwsh
+        run: |
+          $bat = Join-Path $env:ROOT "설치.bat"
+          cmd /c "`"$bat`" < NUL"
+      - name: Talk to the helper like Chrome does
+        shell: pwsh
+        run: python -B "$env:ROOT\ci\check_host.py" "$env:ROOT"
+      - name: Uninstall with 제거.bat
+        shell: pwsh
+        run: |
+          $bat = Join-Path $env:ROOT "제거.bat"
+          cmd /c "`"$bat`" < NUL"
+          reg query "HKCU\Software\Google\Chrome\NativeMessagingHosts\com.audiosniffer.downloader" 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Error "still registered"; exit 1 }
+          exit 0

@@ -126,12 +126,65 @@ def kill_tree(proc):
             r = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if r.returncode == 0:
                 return
+        elif sys.platform == "darwin" or os.name == "posix":
+            # 맥·리눅스: 받기 도구는 새 묶음(세션)으로 띄웠다(posix_popen_kw). 묶음째 끝내야 자식 ffmpeg도 같이 멈춘다
+            import signal
+
+            if os.getpgid(proc.pid) == proc.pid:
+                os.killpg(proc.pid, signal.SIGKILL)
+                return
     except Exception:
         pass
     try:
         proc.kill()  # taskkill이 안 되면 최소한 이 프로세스는 끝낸다
     except Exception:
         pass
+
+
+def posix_popen_kw():
+    """맥·리눅스에서만: 받기 도구를 새 묶음(세션)으로 띄워 kill_tree가 자식 ffmpeg까지 끝낼 수 있게 한다. Windows는 빈 값(예전과 같음)"""
+    return {} if os.name == "nt" else {"start_new_session": True}
+
+
+def open_folder(path):
+    """폴더를 파일 탐색기(Windows) / Finder(맥)로 연다"""
+    if os.name == "nt":
+        os.startfile(path)
+    elif sys.platform == "darwin":
+        subprocess.run(["open", "--", path], check=True, capture_output=True, timeout=15)
+    else:
+        subprocess.run(["xdg-open", path], check=True, capture_output=True, timeout=15)
+
+
+# 맥 폴더 선택창 스크립트 (CI가 osacompile로 문법만 확인한다)
+MAC_PICK_SCRIPT = [
+    "on run argv",
+    "set msg to item 1 of argv",
+    "activate",
+    "if (count of argv) > 1 then",
+    "set p to choose folder with prompt msg default location (POSIX file (item 2 of argv))",
+    "else",
+    "set p to choose folder with prompt msg",
+    "end if",
+    "return POSIX path of p",
+    "end run",
+]
+
+
+def ask_dir_mac(initial):
+    """맥 폴더 선택창(osascript choose folder). 고르지 않으면 "".
+    경로·문구는 argv로 넘겨 스크립트 글자에 섞지 않는다(따옴표가 든 폴더 이름도 안전)"""
+    cmd = ["osascript"]
+    for ln in MAC_PICK_SCRIPT:
+        cmd += ["-e", ln]
+    cmd.append("ZIP 골라 받기에서 고른 저장 폴더와 같은 폴더를 고르세요")
+    if initial and os.path.isdir(initial):
+        cmd.append(initial)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:  # 취소(-128)나 오류
+        return ""
+    p = r.stdout.strip()
+    return p.rstrip("/") or p
 
 
 def show_popup(title, msg, folder=None):
@@ -244,7 +297,7 @@ def handle_start(m):
         cmd += ["--tracks", tp]
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     try:
-        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **posix_popen_kw())
     except OSError as e:
         send({"type": "error", "id": jid, "message": "도구를 실행하지 못했어요: %s" % e})
         return
@@ -283,7 +336,7 @@ def handle_open(m):
         return
     if not os.environ.get("AUDIO_DL_NO_OPEN"):  # 시험에서는 탐색기를 띄우지 않는다
         try:
-            os.startfile(path)
+            open_folder(path)
         except Exception as e:
             send({"type": "error", "id": m.get("id"), "message": "폴더를 열지 못했어요: %s" % e})
             return
@@ -354,6 +407,8 @@ def ask_dir(initial):
     fake = os.environ.get("AUDIO_DL_PICK")
     if fake is not None:
         return fake
+    if sys.platform == "darwin":
+        return ask_dir_mac(initial)
     import tkinter as tk
     from tkinter import filedialog
 

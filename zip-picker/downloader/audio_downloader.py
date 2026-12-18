@@ -692,7 +692,10 @@ _part_seq = itertools.count(1)
 # ---------- Defender 검사 ----------
 # ---------- 완료 팝업 ----------
 def notify(title, msg, folder=None):
-    """Windows 창으로 알린다. folder를 주면 '폴더를 열까요?'(예/아니오)를 묻는다"""
+    """Windows 창으로 알린다. folder를 주면 '폴더를 열까요?'(예/아니오)를 묻는다 (맥은 notify_mac)"""
+    if sys.platform == "darwin":
+        notify_mac(title, msg, folder)
+        return
     if os.name != "nt":
         return
     try:
@@ -702,6 +705,35 @@ def notify(title, msg, folder=None):
         flags |= (0x4 | 0x40) if folder else 0x10  # 예/아니오+정보 아이콘 | 확인+오류 아이콘
         if ctypes.windll.user32.MessageBoxW(0, msg, title, flags) == 6 and folder:
             os.startfile(folder)
+    except Exception:
+        pass
+
+
+# 맥 알림 창 스크립트 (CI가 osacompile로 문법만 확인한다)
+MAC_NOTIFY_SCRIPT = [
+    "on run argv",
+    "activate",
+    "if (count of argv) > 2 then",
+    'set r to display dialog (item 2 of argv) with title (item 1 of argv) buttons {"닫기", "폴더 열기"} default button "폴더 열기" giving up after 600',
+    'if button returned of r is "폴더 열기" then return "open"',
+    "else",
+    'display dialog (item 2 of argv) with title (item 1 of argv) buttons {"확인"} default button "확인" with icon caution giving up after 600',
+    "end if",
+    'return ""',
+    "end run",
+]
+
+
+def notify_mac(title, msg, folder=None):
+    """맥 알림 창(osascript display dialog). folder를 주면 [열기]를 누를 때 Finder로 연다. 10분 뒤 저절로 닫힌다"""
+    cmd = ["osascript"]
+    for ln in MAC_NOTIFY_SCRIPT:
+        cmd += ["-e", ln]
+    cmd += [title, msg] + ([folder] if folder else [])
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if folder and r.stdout.strip() == "open" and os.path.isdir(folder):
+            subprocess.run(["open", "--", folder], capture_output=True, timeout=15)
     except Exception:
         pass
 
@@ -956,7 +988,7 @@ def run(args):
     if cache:  # 끝까지 저장했으니 이어받기용 보관 조각은 더 필요 없다 (실패하면 여기까지 오지 않아 보관된다)
         shutil.rmtree(cache, ignore_errors=True)
     scan = "skipped"
-    if not args.no_scan:
+    if not args.no_scan and os.name == "nt":  # Defender는 Windows에만 있다. 맥은 검사 단계 없이 끝낸다
         say("바이러스 검사 중… (Windows Defender)")
         emit("stage", n=4, of=4, text="바이러스 검사")
         res = defender_scan_many(saved, folder=scan_dir)

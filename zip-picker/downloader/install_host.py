@@ -13,6 +13,8 @@ install_host.py - 크롬에 "연결 프로그램(native_host.py)"을 등록한�
 3) 레지스트리 HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.audiosniffer.downloader 에 2번 파일 위치를 적는다
 1·2번은 PC마다 다른 값이라 저장소 밖 %USERPROFILE%\\.audio_downloader 에 만든다(git에 섞이지 않게).
 이 저장소를 옮기면 설치기를 다시 돌려야 한다.
+맥(macOS)은 레지스트리 대신 ~/Library/Application Support/<브라우저>/NativeMessagingHosts/ 에 2번 JSON을 두고,
+1번은 native_host.sh(실행 권한)로 만든다. 맥에서는 install-mac.command가 전용 python 환경(venv)을 만들어 이 파일을 실행한다.
 허용하는 확장은 둘: ZIP 골라 받기(manifest "key"에서 계산)와 예전 오디오 주소 수집기(ID 고정).
 """
 import base64
@@ -30,6 +32,22 @@ OUT_DIR = os.path.join(os.path.expanduser("~"), ".audio_downloader")
 BAT = os.path.join(OUT_DIR, "native_host.bat")
 JSON_PATH = os.path.join(OUT_DIR, HOST_NAME + ".json")
 REG_PATH = r"Software\Google\Chrome\NativeMessagingHosts"
+
+# ---- 맥 ----
+# 맥에는 레지스트리가 없다. 브라우저마다 정해진 폴더에 JSON 파일을 두면 그 브라우저가 읽는다
+# (Chrome 문서 "Native messaging host location": ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/)
+IS_MAC = sys.platform == "darwin"
+SH = os.path.join(OUT_DIR, "native_host.sh")
+MAC_SUPPORT = os.path.join(os.path.expanduser("~"), "Library", "Application Support")
+# (표시 이름, Application Support 아래 폴더). 크롬은 늘 등록하고, 나머지는 그 브라우저 폴더가 있을 때만 등록한다
+MAC_BROWSERS = [
+    ("Chrome", os.path.join("Google", "Chrome")),
+    ("Chrome Beta", os.path.join("Google", "Chrome Beta")),
+    ("Chromium", "Chromium"),
+    ("Edge", "Microsoft Edge"),
+    ("Brave", os.path.join("BraveSoftware", "Brave-Browser")),
+    ("Vivaldi", "Vivaldi"),
+]
 
 
 def extension_id(manifest_path=MANIFEST):
@@ -101,14 +119,115 @@ def registered(reg_path=REG_PATH):
         return ""
 
 
+def write_files_mac(out_dir=OUT_DIR):
+    """맥: 크롬이 실행할 sh 파일과 등록용 JSON 내용을 만든다. 반환: (sh 경로, JSON 내용 dict)"""
+    import shlex
+
+    os.makedirs(out_dir, exist_ok=True)
+    sh = os.path.join(out_dir, "native_host.sh")
+    with open(sh, "w", encoding="utf-8", newline="\n") as f:
+        f.write("#!/bin/sh\n")
+        f.write("exec %s -u %s \"$@\"\n" % (shlex.quote(python_exe()), shlex.quote(os.path.join(HERE, "native_host.py"))))
+    os.chmod(sh, 0o755)  # 실행 권한이 없으면 크롬이 "Failed to start native messaging host"로 끊는다
+    data = {
+        "name": HOST_NAME,
+        "description": "ZIP 골라 받기 - mp3 변환·받기 연결 프로그램",
+        "path": sh,
+        "type": "stdio",
+        "allowed_origins": ["chrome-extension://%s/" % i for i in allowed_ids()],
+    }
+    return sh, data
+
+
+def mac_targets(support=MAC_SUPPORT):
+    """맥: 등록할 (브라우저 이름, NativeMessagingHosts 폴더) 목록. 크롬은 항상, 나머지는 설치돼 있을 때만"""
+    out = []
+    for i, (name, sub) in enumerate(MAC_BROWSERS):
+        base = os.path.join(support, sub)
+        if i == 0 or os.path.isdir(base):
+            out.append((name, os.path.join(base, "NativeMessagingHosts")))
+    return out
+
+
+def register_mac(data, support=MAC_SUPPORT):
+    done = []
+    for name, d in mac_targets(support):
+        os.makedirs(d, exist_ok=True)
+        jp = os.path.join(d, HOST_NAME + ".json")
+        with open(jp, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        done.append((name, jp))
+    return done
+
+
+def registered_mac(support=MAC_SUPPORT):
+    out = []
+    for name, sub in MAC_BROWSERS:
+        jp = os.path.join(support, sub, "NativeMessagingHosts", HOST_NAME + ".json")
+        if os.path.isfile(jp):
+            out.append((name, jp))
+    return out
+
+
+def main_mac(argv):
+    if "--status" in argv:
+        r = registered_mac()
+        if r:
+            for name, jp in r:
+                print("등록됨(%s): %s" % (name, jp))
+        else:
+            print("등록되어 있지 않아요")
+        print("허용 확장 ID: " + ", ".join(allowed_ids()))
+        return 0
+    if "--uninstall" in argv:
+        r = registered_mac()
+        for _, jp in r:
+            try:
+                os.remove(jp)
+            except OSError:
+                pass
+        try:
+            os.remove(SH)
+        except OSError:
+            pass
+        print("제거했어요" if r else "등록되어 있지 않았어요")
+        return 0
+    sh, data = write_files_mac()
+    done = register_mac(data)
+    print("설치했어요!")
+    print("  허용 확장 ID: " + ", ".join(allowed_ids()))
+    print("  python     : " + python_exe())
+    print("  실행 파일  : " + sh)
+    for name, jp in done:
+        print("  등록(%s) : %s" % (name, jp))
+    print()
+    missing = []
+    for mod, pkg in (("requests", "requests"), ("imageio_ffmpeg", "imageio-ffmpeg")):
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(pkg)
+    if missing:
+        print("※ 필요한 패키지가 이 python에 없어요: " + ", ".join(missing))
+        print("   install-mac.command 로 설치하면 자동으로 넣어 줘요")
+        print()
+    print("다음 순서로 마무리하세요")
+    print("  1) 크롬 주소창에 chrome://extensions 를 열고 'ZIP 골라 받기'의 새로고침(⟳)을 누르세요")
+    print("  2) 패널을 닫았다가 다시 여세요")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+    if IS_MAC:
+        return main_mac(argv)
     if os.name != "nt":
-        print("Windows에서만 쓸 수 있어요")
+        print("Windows와 macOS에서만 쓸 수 있어요")
         return 1
     if "--status" in argv:
         r = registered()
