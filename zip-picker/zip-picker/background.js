@@ -96,6 +96,7 @@ function setBadge(tabId) {
 chrome.action.setBadgeBackgroundColor({ color: "#111111" });
 
 const recentZip = new Map(); // url -> time  (webRequest가 ZIP이라고 본 주소)
+const recentRef = new Map(); // ZIP 주소 -> 받기를 부른 페이지의 사이트(origin)
 
 function addCand(tabId, c) {
   return enqueue(async () => {
@@ -138,6 +139,8 @@ chrome.webRequest.onResponseStarted.addListener(
     zlog({ kind: "ZIP 응답 감지", where: where(d.url), ct, name: z.name, size });
     if (size && size < MIN_ZIP_BYTES) return;
     recentZip.set(d.url.split("#")[0], Date.now());
+    if (d.initiator && /^https?:/i.test(d.initiator)) recentRef.set(d.url.split("#")[0], d.initiator); // 받기를 부른 페이지의 사이트 (referrer가 비어 오는 사이트용)
+    while (recentRef.size > 200) recentRef.delete(recentRef.keys().next().value);
     while (recentZip.size > 200) recentZip.delete(recentZip.keys().next().value);
     addCand(d.tabId, {
       url: d.url.split("#")[0],
@@ -214,6 +217,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
     try {
       ref = new URL(item.referrer || "").origin;
     } catch (e) {}
+    if (!ref) ref = recentRef.get(url) || recentRef.get(orig) || "";
     let t = (ref && tabs.find((x) => (x.url || "").startsWith(ref))) || null; // 받기를 누른 페이지(referrer)와 같은 사이트의 탭
     if (!t) {
       const w = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
@@ -230,8 +234,15 @@ chrome.downloads.onCreated.addListener(async (item) => {
         name: ev.name || decodeURIComponentSafe(new URL(url).pathname.split("/").filter(Boolean).pop() || ""),
         size: ev.size,
         time: Date.now(),
+        ref, // 받기를 누른 페이지의 사이트. 패널이 다른 탭에 열려 있어도 같은 사이트면 보여 준다
       });
     }
+    // 어느 탭에 붙였는지 남긴다 (패널에 목록이 안 뜰 때 원인을 찾으려고. 주소는 사이트 이름만)
+    let tabHost = "";
+    try {
+      tabHost = t ? new URL(t.url || "").host : "";
+    } catch (e) {}
+    const tabNote = " · 붙인 탭 " + (t ? "#" + t.id + (tabHost ? " " + tabHost : "") : "없음");
     if (!cfg.autoCancel) {
       await zlog(Object.assign(ev, { note: "ZIP 감지. 자동 취소 설정이 꺼져 있어 그대로 둠" }));
       return;
@@ -246,7 +257,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
       }
       await chrome.downloads.cancel(item.id).catch(() => {});
       await chrome.downloads.erase({ id: item.id }).catch(() => {});
-      await zlog(Object.assign(ev, { note: "ZIP 안을 읽었고(파일 " + r.entries.length + "개, 받을 수 있는 파일 " + usable + "개) 통째 받기는 취소함" }));
+      await zlog(Object.assign(ev, { note: "ZIP 안을 읽었고(파일 " + r.entries.length + "개, 받을 수 있는 파일 " + usable + "개) 통째 받기는 취소함" + tabNote }));
     } catch (e) {
       await zlog(Object.assign(ev, { note: "ZIP 안을 읽지 못해서 받기를 그대로 둠: " + ((e && e.message) || e) }));
     }

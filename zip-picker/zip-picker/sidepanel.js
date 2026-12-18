@@ -1400,9 +1400,13 @@
           orphan = true;
         }
       }
-      if (g && g.url && (g.tabId === tab.id || orphan) && Date.now() - (g.time || 0) < 600000) {
+      // 같은 사이트에서 방금(2분 안) 받기를 누른 것이면 탭이 달라도 보여 준다 (맥에서 목록이 안 뜬 일, 2026-12-18)
+      const sameSite = !!(g && g.ref && tab.url && String(tab.url).startsWith(g.ref) && Date.now() - (g.time || 0) < 120000);
+      if (g && g.url && (g.tabId === tab.id || orphan || sameSite) && Date.now() - (g.time || 0) < 600000) {
         cands = [g];
-        sendBg({ type: "zlogPanel", note: "이 탭에 기록이 없어 최근 감지된 ZIP을 대신 엽니다" });
+        sendBg({ type: "zlogPanel", note: "이 탭에 기록이 없어 최근 감지된 ZIP을 대신 엽니다" + (sameSite && !orphan && g.tabId !== tab.id ? " (다른 탭 #" + g.tabId + "에 붙어 있던 것)" : "") });
+      } else if (g && g.url && Date.now() - (g.time || 0) < 600000) {
+        sendBg({ type: "zlogPanel", note: "최근 감지된 ZIP이 다른 탭(#" + g.tabId + ")에 붙어 있어 이 탭(#" + tab.id + ")에는 안 보여요" });
       }
     }
     cands = cands.filter((c) => !(dismissed.has(c.url) && (c.time || 0) <= dismissed.get(c.url)));
